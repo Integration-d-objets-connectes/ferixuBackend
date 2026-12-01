@@ -7,6 +7,8 @@
 - [À faire au prochain cours : priorités et fonctions manquantes](todo_prochain_cours.md)
 - [Inventaire du matériel : quantités, liens produits et statuts](inventaire_materiel.md)
 - [Exigences fonctionnelles EF01 à EF24, états du feu et contrôles](exigences_fonctionnelles.md)
+- [Service d’ingestion sur le Raspberry Pi](#service-dingestion-sur-le-raspberry-pi)
+- [Déploiement de FastAPI sur Render](../../ferixuFastApi/README.md#déploiement-de-fastapi-sur-render)
 
 Ces documents décrivent le système prévu. L’état actuel de l’implémentation est présenté dans le [README du dépôt](../README.md).
 
@@ -16,13 +18,94 @@ Ces documents décrivent le système prévu. L’état actuel de l’implémenta
 | --- | --- | --- | --- |
 | Raspberry Pi | `demo-broker-thread` | `ferixuBackend/main.py`, `capteurs/`, `controleur.py`, `actionneurs/`, `publication_donnees/`, `reception_donnees/` | Acquiert les mesures, décide des actions, commande la pompe et le feu, publie les mesures et reçoit la configuration via EMQX. |
 | EMQX | `demo-broker-thread` | Configuration MQTT des applications | Relaie les messages entre le Pi, l’ingestion et NiceGUI. |
-| Service d’ingestion | `demo-broker-thread/ingestion` | `ferixuBackend/ingestion/service_ingestion.py` | Tourne sur un serveur, reçoit les mesures et événements via EMQX et les enregistre dans MongoDB Atlas. |
-| FastAPI | `api-iot` | [`ferixuFastApi`](../../ferixuFastApi/README.md), avec `main_api.py`, `models/`, `base_donnees/` et `publication_donnees/` | Fournit à NiceGUI les historiques lus dans MongoDB Atlas. |
+| Service d’ingestion | `demo-broker-thread/ingestion` | `ferixuBackend/ingestion/service_ingestion.py` | Tourne sur le Raspberry Pi avec systemd, reçoit les mesures et événements via EMQX et les enregistre dans MongoDB Atlas. |
+| FastAPI | `api-iot` | [`ferixuFastApi`](../../ferixuFastApi/README.md), avec `main_api.py`, `models/`, `base_donnees/` et `publication_donnees/` | Lit dans Atlas les historiques écrits par l’ingestion et les fournit à NiceGUI. Publie les commandes sur EMQX. |
 | NiceGUI | `client-iot` | [`ferixuFront`](../../ferixuFront/README.md), avec `main.py`, `layout.py`, `pages/`, `composants/` et `models/` | Charge les historiques auprès de FastAPI. Écoute les mises à jour et envoie les commandes au Pi via EMQX. |
 
 Comme dans `api-iot`, FastAPI dispose déjà de routes qui relaient les commandes vers EMQX. Dans le code NiceGUI actuel, les pages lisent FastAPI à l’ouverture. L’abonnement au direct et le branchement des commandes côté client restent à faire pour compléter le circuit du diagramme.
 
 [Schéma de la remise finale, page 2](Remise%20finale%20du%20projet.docx.pdf)
+
+## Service d’ingestion sur le Raspberry Pi
+
+### 1. Préparer et tester l’ingestion
+
+Sur le Pi, suis l’[installation du backend](../README.md#installation-sur-raspberry-pi-os)
+pour créer le `.venv` et installer les dépendances. Dans `ferixuBackend/.env`,
+renseigne les paramètres EMQX et MongoDB Atlas indiqués dans la
+[configuration du fichier .env](../README.md#configuration-du-fichier-env).
+Vérifie que `emqxsl-ca.crt` se trouve dans `ferixuBackend` et qu’Atlas autorise
+l’adresse IP publique utilisée par le Pi.
+
+Si une autre instance de l’ingestion tourne déjà, arrête-la avant l’essai.
+Les deux instances utiliseraient le même identifiant MQTT.
+
+Depuis le dossier `ferixuBackend`, exécute les commandes suivantes sur le Pi.
+`whoami` et `pwd` donnent le compte et le chemin à utiliser à l’étape suivante.
+
+```bash
+whoami
+pwd
+.venv/bin/python -u -m ingestion.service_ingestion
+```
+
+Vérifie que le message « Connecté au broker MQTT » apparaît, puis arrête
+l’essai avec Ctrl+C.
+
+### 2. Installer le service systemd
+
+Ouvre le fichier du service.
+
+```bash
+sudo nano /etc/systemd/system/ingestion-iot.service
+```
+
+Colle ce contenu. Remplace `TON_UTILISATEUR` par le résultat de `whoami`
+et `/CHEMIN/ABSOLU/ferixuBackend` par le résultat de `pwd` aux deux endroits.
+Le compte choisi doit pouvoir écrire dans `ferixuBackend/donnees`.
+
+```ini
+[Unit]
+Description=Service d'ingestion Ferixu (MQTT vers MongoDB)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=TON_UTILISATEUR
+WorkingDirectory=/CHEMIN/ABSOLU/ferixuBackend
+ExecStart=/CHEMIN/ABSOLU/ferixuBackend/.venv/bin/python -m ingestion.service_ingestion
+Environment=PYTHONUNBUFFERED=1
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enregistre avec Ctrl+O, confirme avec Entrée, puis quitte avec Ctrl+X.
+
+### 3. Activer et vérifier le service
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now ingestion-iot
+systemctl status ingestion-iot
+journalctl -u ingestion-iot -f
+```
+
+Dans l’état du service, vérifie `enabled` et `active (running)`. Si la
+connexion échoue, le journal affiche l’erreur. Quand le programme de collecte
+tourne, vérifie que les messages `Lumière` ou `Sol` apparaissent et que de
+nouvelles mesures arrivent dans les collections `Lumiere` ou
+`Temperature_humidite` d’Atlas. Ctrl+C ferme le suivi du journal.
+
+Après un redémarrage du Pi, vérifie de nouveau `systemctl status ingestion-iot`
+pour confirmer le démarrage automatique. Après une modification du code ou du
+`.env`, lance `sudo systemctl restart ingestion-iot`. Si tu modifies
+`ingestion-iot.service`, lance d’abord `sudo systemctl daemon-reload`.
+
+[Guide de déploiement du cours](https://cours-5.gitbook.io/420-5p0-integration-dobjets-connectes/service-dingestion-et-collecte-de-donnees)
 
 ## Composants et utilité
 

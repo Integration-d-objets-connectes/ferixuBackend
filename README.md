@@ -2,7 +2,38 @@
 
 **Auteurs : Éric et Félix Lachapelle** — Système d’irrigation sur Raspberry Pi 4.
 
-Le backend lit le sol, la lumière et le réservoir, applique les règles d’arrosage et commande le feu. Les mesures sont horodatées en UTC, transmises par MQTT et enregistrées en JSONL et dans MongoDB. Aucune interface NiceGUI n’est incluse dans ce dépôt. MQTTX n’est pas nécessaire.
+Le Raspberry Pi lit le sol, la lumière et le réservoir, applique les règles d’arrosage et commande le feu. Il transmet les mesures horodatées en UTC par MQTT à EMQX Cloud. Le service d’ingestion les enregistre dans MongoDB Atlas et dans un fichier JSONL.
+
+## Démarrage rapide
+
+Pour enregistrer les mesures dans MongoDB Atlas, laisse tourner **les deux
+processus** ci-dessous. **Les deux peuvent tourner sur le même Raspberry Pi**,
+dans deux terminaux. Tu peux aussi exécuter l’ingestion sur un Mac ou un serveur
+et laisser la collecte sur le Pi, où les capteurs sont branchés.
+
+Installe les dépendances et configure le fichier `.env` avant le premier
+lancement. Depuis le dossier `ferixuBackend`, démarre d’abord l’ingestion,
+puis la collecte. [Installation sur Raspberry Pi OS](#installation-sur-raspberry-pi-os) · [Configuration du fichier `.env`](#configuration-du-fichier-env)
+
+**Terminal 1 — ingestion MQTT → MongoDB Atlas**
+
+```bash
+.venv/bin/python -u -m ingestion.service_ingestion
+```
+
+**Terminal 2 — collecte des capteurs sur le Raspberry Pi → EMQX Cloud**
+
+```bash
+.venv/bin/python -u main.py
+```
+
+Quand les lignes `Lumière` ou `Sol` apparaissent dans le terminal de
+l’ingestion, les mesures ont été écrites dans Atlas. Rafraîchis `Lumiere` ou
+`Temperature_humidite` dans la base `ferixu`. Appuie sur `Ctrl+C` dans chaque
+terminal pour arrêter les processus.
+
+Pour démarrer automatiquement l’ingestion sur le Pi, suis la
+[procédure d’installation avec systemd](documentation/README.md#service-dingestion-sur-le-raspberry-pi).
 
 ## Structure du Raspberry Pi et de l’ingestion
 
@@ -69,37 +100,32 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Lancement
+## Configuration du fichier `.env`
 
-Renseigner `MONGODB_URI`, `MONGODB_BASE` et `PLANTE_ID` dans `.env`, à partir de
-`.env.example`, avant de lancer l'ingestion. Voir la [configuration MongoDB](mongodb/README.md).
+Créer `.env` à partir de `.env.example`. Sur le Raspberry Pi, renseigner
+`PLANTE_ID` pour identifier les mesures. Sur la machine qui exécute l’ingestion,
+renseigner `MONGODB_URI` avec l’URI `mongodb+srv://…` de MongoDB Atlas et
+`MONGODB_BASE=ferixu`. Si les deux processus tournent sur le Pi, ces réglages
+vont dans le même `.env`. Cette machine doit pouvoir joindre Atlas et son
+adresse IP publique doit être autorisée si elle se connecte via Internet.
+FastAPI doit lire le même cluster et la même base. [Configuration MongoDB](mongodb/README.md) · [Accès réseau dans Atlas](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
 
-Renseigner aussi le broker EMQX : `MQTT_HOTE`, `MQTT_PORT`, `MQTT_UTILISATEUR` et `MQTT_MOT_DE_PASSE`. Le certificat
-`emqxsl-ca.crt` doit être à la racine du projet (connexion TLS, comme dans la démo du cours).
-
-Pour un essai local, lancer l’ingestion puis la collecte dans deux terminaux. Pour le déploiement du diagramme, exécuter l’ingestion sur le serveur et lancer `main.py` sur le Raspberry Pi. Les deux processus utilisent le même broker EMQX.
-
-```bash
-# Terminal 1 : abonnement et enregistrement
-source .venv/bin/activate
-python -m ingestion.service_ingestion
-```
-
-```bash
-# Terminal 2 : matériel et règles du backend
-source .venv/bin/activate
-python main.py
-```
+Configurer le même hôte EMQX Cloud sur le Pi, le serveur d’ingestion et
+FastAPI avec `MQTT_HOTE` et `MQTT_PORT=8883`. Renseigner les identifiants MQTT
+dans `MQTT_UTILISATEUR` et `MQTT_MOT_DE_PASSE`. Les clients Python utilisent
+`emqxsl-ca.crt` à la racine de leur dépôt pour la connexion TLS. Le compte de
+l’ingestion doit pouvoir s’abonner aux topics de mesure. Si les deux processus
+partagent le même compte sur le Pi, ce compte doit aussi pouvoir publier les
+mesures et s’abonner à `ferixu/commandes`. MQTTX peut observer les topics en se
+connectant à ce même broker.
 
 ```bash
 # Observer les données enregistrées
 tail -f donnees/lectures_capteurs.jsonl
 ```
 
-Arrêt par `Ctrl+C`. Les valeurs de configuration restent explicites dans `config.py` pour faciliter la lecture.
-
-Pour essayer l’accueil et les graphiques avec une plante fictive, charger les
-[données de démonstration dans MongoDB](mongodb/README.md#données-de-démonstration).
+Pour tester l’accueil et les graphiques avec une plante fictive, charger les
+[données de démonstration dans une instance MongoDB locale](mongodb/README.md#données-de-démonstration).
 
 ### Lancer la maquette Web (UI)
 
@@ -169,6 +195,20 @@ single(
 Actions disponibles : `arroser`, `tester_pompe`, `tester_feu`, `parametres`. Le test du feu enchaîne vert, jaune, rouge pendant une seconde chacun, puis reprend l’état calculé. Les modifications de paramètres s’appliquent aux décisions suivantes; elles ne recalculent pas les anciennes journées de lumière. Un arrosage automatique est évalué lors de chaque nouvelle lecture du sol.
 
 ## Vérification
+
+Avec `MODE_TEST_RAPIDE = True` dans `config.py`, le Raspberry Pi lit la lumière
+toutes les 5 secondes et le sol et le réservoir toutes les 10 secondes. Il publie
+un statut toutes les 10 secondes. Redémarrer la collecte depuis la racine du
+dépôt sur le Pi, dans l’environnement virtuel activé.
+
+```bash
+python -u main.py
+```
+
+Pendant l’essai, le service d’ingestion affiche les lignes « Lumière », « Sol »
+et « Réservoir vide » après l’écriture dans MongoDB. Après une minute, mettre
+`MODE_TEST_RAPIDE = False` dans `config.py` et redémarrer la collecte pour
+rétablir les cadences normales.
 
 La documentation MongoDB décrit les collections de Ferixu, la vérification de la
 connexion et la lecture des mesures récentes. [MongoDB dans Ferixu](mongodb/README.md)

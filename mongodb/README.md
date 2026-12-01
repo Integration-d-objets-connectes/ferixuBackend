@@ -1,9 +1,10 @@
 # MongoDB dans Ferixu
 
-Depuis la racine du projet, renseigner `MONGODB_URI`, `MONGODB_BASE` et
-`PLANTE_ID` dans `.env`, à partir de `.env.example`. Lancer ensuite
-`python -m ingestion.service_ingestion`. Le service demande MongoDB 5.0 ou
-plus récent pour créer les séries temporelles.
+Le service d’ingestion et FastAPI utilisent le même cluster MongoDB Atlas et
+la même base `ferixu`. Dans le `.env` de chacun, renseigner l’URI Atlas
+`mongodb+srv://…` dans `MONGODB_URI` et le nom de la base dans `MONGODB_BASE`.
+Depuis la racine du backend, lancer `python -m ingestion.service_ingestion`.
+Le service demande MongoDB 5.0 ou plus récent pour créer les séries temporelles.
 
 | Collection | Données | Opérations |
 | --- | --- | --- |
@@ -83,7 +84,12 @@ configuration appliquée et un résultat de commande. Une nouvelle exécution
 ajoute les horodatages de mesures manquants et actualise les exemples
 d’arrosage et d’activité.
 
-Pour lire ces données dans l’application, lancer `ferixuFastApi` avec
-`MONGODB_URI=mongodb://127.0.0.1:27017` et `MONGODB_BASE=ferixu_demo`. L’accueil
-peut lire la plante `1` et les graphiques peuvent afficher son historique de
-la dernière journée. Ces données sont lisibles sans Raspberry Pi.
+Pour lire ces données dans l’application, lancer `ferixuFastApi` avec une
+surcharge limitée à cette commande. Les valeurs Atlas restent dans son `.env`.
+
+```bash
+MONGODB_URI=mongodb://127.0.0.1:27017 MONGODB_BASE=ferixu_demo fastapi dev main_api.py
+```
+
+L’accueil et les graphiques peuvent lire l’historique de la plante `1` sans
+Raspberry Pi. FastAPI utilise toujours la configuration EMQX Cloud pour MQTT.
