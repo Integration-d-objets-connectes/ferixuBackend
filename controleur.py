@@ -405,8 +405,12 @@ class Controleur:
         age = (
             self.maintenant() - datetime.fromisoformat(commande["horodatage"])
         ).total_seconds()
-        if not 0 <= age <= 30:
+        if age > config.COMMANDE_AGE_MAX:
             raise ValueError("Commande expirée.")
+        if age < -config.COMMANDE_AVANCE_MAX:
+            raise ValueError(
+                "Commande datée dans le futur : vérifier l’horloge du Pi (timedatectl)."
+            )
         if identifiant in self.etat["commandes"]:
             raise ValueError("Commande déjà traitée.")
         self.etat["commandes"] = (self.etat["commandes"] + [identifiant])[-1000:]

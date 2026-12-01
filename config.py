@@ -83,6 +83,11 @@ FUSEAU_HORAIRE = "America/Toronto"
 FICHIER_ETAT = RACINE / "donnees" / "etat.json"
 
 TOPIC_COMMANDES = "ferixu/commandes"
+# Une commande plus vieille que COMMANDE_AGE_MAX est refusée (commande rejouée).
+# L'heure de l'API et celle du Pi peuvent différer de quelques secondes :
+# une commande jusqu'à COMMANDE_AVANCE_MAX secondes « dans le futur » est acceptée.
+COMMANDE_AGE_MAX = 30
+COMMANDE_AVANCE_MAX = 15
 TOPIC_STATUT = "ferixu/statut"
 TOPIC_RESULTAT = "ferixu/resultat"
 TOPIC_ARROSAGE = "ferixu/arrosage"
