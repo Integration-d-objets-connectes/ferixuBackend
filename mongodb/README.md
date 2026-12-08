@@ -13,7 +13,7 @@ Le service demande MongoDB 5.0 ou plus récent pour créer les séries temporell
 | `Arrosage` | Événement publié au démarrage réussi de la pompe, avec les champs `auto` et `mode` | Collection classique, `db.Arrosage.insert_one(...)` |
 | `Evenement` | Historique des activités : configurations appliquées et résultats des commandes | Collection classique, `db.Evenement.insert_one(...)` |
 | `Plante` | Dernières mesures, état du réservoir, seuils, dernier arrosage, `intervalle_arrosage` (en minutes), `utilisateur_id` | Collection classique, `db.Plante.update_one(...)` |
-| `Utilisateur` | `id`, `nom`, `passwd` (empreinte du mot de passe pour la future authentification) | Collection classique prévue pour l’authentification |
+| `Utilisateur` | `id`, `nom`, `passwd` (empreinte du mot de passe) | Prévue dans la modélisation; la connexion NiceGUI utilise `utilisateurs.json` |
 
 `preparer_base()` crée les séries temporelles manquantes avec
 `horodatage` comme champ de date et `plante_id` comme champ de métadonnées.

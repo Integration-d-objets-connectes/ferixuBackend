@@ -210,28 +210,19 @@ rétablir les cadences normales.
 La documentation MongoDB décrit les collections de Ferixu, la vérification de la
 connexion et la lecture des mesures récentes. [MongoDB dans Ferixu](mongodb/README.md)
 
-Le câblage, la polarité du relais, la calibration et le fonctionnement réel restent à vérifier sur le Raspberry Pi : voir [la procédure](documentation/todo_prochain_cours.md).
+Les données réelles sont dans MongoDB Atlas (base `ferixu`) et, en copie brute, dans `donnees/lectures_capteurs.jsonl`. L’état local du Pi (paramètres, arrosages, cumuls) est dans `donnees/etat.json`.
 
 ## Tableau des tâches
 
-Responsables tirés des mentions `@author` du code. À compléter par l’équipe.
+Responsables tirés des mentions `@author` du code. Les tâches du client NiceGUI et de l’API sont dans le README de [`ferixuFront`](../ferixuFront/README.md#tableau-des-tâches) et de [`ferixuFastApi`](../ferixuFastApi/README.md#tableau-des-tâches).
 
-| Tâche | Responsable |
-| --- | --- |
-| Classe abstraite `Capteur`, pilote BH1750 (`capteurs/capteur_bh1750.py`) | Félix Lachapelle |
-| Pilote du sol STEMMA et calibration (`capteurs/capteur_sol.py`) | Félix Lachapelle, Éric |
-| Flotteur (`capteurs/flotteur.py`) et feu tricolore (`actionneurs/feu_tricolore.py`) | Éric |
-| Pompe et relais (`actionneurs/pompe.py`) | Félix Lachapelle, Éric |
-| Acquisition périodique, règles d’arrosage et du feu, boucle principale (`capteurs/acquisition.py`, `controleur.py`, `main.py`) | Félix Lachapelle, Éric |
-| Publication MQTT (`publication_donnees/`), réception MQTT (`reception_donnees/`), validation pydantic (`models/`) | Félix Lachapelle |
-| Service d’ingestion MongoDB (`ingestion/service_ingestion.py`) | Éric, Félix Lachapelle |
-| Configuration (`config.py`, `.env.example`) | Félix Lachapelle, Éric |
-
-### Tâches confiées au coéquipier IA
-
-| Demande | Fourni à l’IA | Résultat et corrections |
-| --- | --- | --- |
-| Aligner la structure du backend sur la démo du cours (`demo-broker-thread`) | Démo du cours, code du projet, `documentation/` | Ajout de `reception_donnees/AbonneMQTT` et de `models/Configuration`, connexion TLS à EMQX. Première version trop refactorisée : l’équipe a demandé de garder la logique, les commentaires et les auteurs d’origine. |
-| Vérifier le projet selon la grille de la remise finale | `Remise finale du projet.docx.pdf` | Docstrings manquantes ajoutées, période du sol remise à 600 s (EF01), commentaires et README corrigés. |
-| Alléger le point d’entrée du Pi (Codex) | `ExempleProf/demo-broker-thread/main.py`, `service_ingestion.py`, schéma et grille de la remise | Acquisition et décisions extraites de `main.py`. Sections et docstrings harmonisées. Les commandes JSON qui ne sont pas des objets sont ignorées. |
-| Créer l’API FastAPI et adapter l’ingestion pour l’historique | Exemples du cours (`api-iot`, `client-iot`, `demo-broker-thread`), `Remise finale du projet.docx.pdf`, `documentation/`, code du backend et du front | API `ferixuFastApi` (historique MongoDB, configuration et commandes MQTT, tests). Ingestion : horodatage d’acquisition du Pi, mesures du sol et de lumière et historique des arrosages. Pi : topic retenu `ferixu/configuration`, `mode`/`duree` des arrosages. À réviser par l’équipe. |
+| Tâche | Responsable | Fichiers | Corrections apportées |
+| --- | --- | --- | --- |
+| Classe abstraite `Capteur` et pilote BH1750 | Félix Lachapelle | `capteurs/capteur.py`, `capteurs/capteur_bh1750.py` | — |
+| Pilote du sol STEMMA et calibration | Félix Lachapelle, Eric | `capteurs/capteur_sol.py` | — |
+| Flotteur et feu tricolore | Eric | `capteurs/flotteur.py`, `actionneurs/feu_tricolore.py` | Flotteur déplacé sur GPIO 26 |
+| Pompe et relais | Félix Lachapelle, Eric | `actionneurs/pompe.py` | — |
+| Acquisition périodique, règles d’arrosage et du feu, boucle principale | Félix Lachapelle, Eric | `capteurs/acquisition.py`, `controleur.py`, `main.py` | — |
+| Publication et réception MQTT, validation pydantic | Félix Lachapelle | `publication_donnees/`, `reception_donnees/`, `models/` | — |
+| Service d’ingestion MongoDB | Eric, Félix Lachapelle | `ingestion/service_ingestion.py` | Revue d’Eric : `match` sur les topics, champs écrits directement dans `insert_one`, appels sur plusieurs lignes |
+| Configuration | Félix Lachapelle, Eric | `config.py`, `.env.example` | — |

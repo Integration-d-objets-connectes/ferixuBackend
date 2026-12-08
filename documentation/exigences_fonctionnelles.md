@@ -75,33 +75,33 @@ Même en mode manuel, la pompe ne pourra jamais fonctionner lorsque l’interrup
 
 ## Couverture actuelle
 
-Le tableau décrit la couverture observable dans le code du Pi, de l’ingestion, de l’API et du client NiceGUI. La validation sur le montage et le déploiement en conditions réelles restent à confirmer. Les collections et les routes utilisées par les pages sont précisées dans le [schéma des données](README.md#schéma-des-données).
+Le tableau décrit ce qui est en place dans le code du Pi, de l’ingestion, de l’API et du client NiceGUI au 8 décembre 2026. Les collections et les routes utilisées par les pages sont précisées dans le [schéma des données](README.md#schéma-des-données).
 
 | Exigences | Implémentation actuelle | Écart ou point à vérifier |
 | --- | --- | --- |
-| EF01–EF02 | Sol acquis ensemble toutes les 600 s et envoyé sur `ferixu/sol` | Configurer la calibration pour obtenir les %; sinon `humidite_pct` vaut `null` |
+| EF01–EF02 | Sol acquis ensemble toutes les 600 s et envoyé sur `ferixu/sol` | `humidite_pct` vaut `null` tant que la calibration n’est pas configurée |
 | EF03–EF04 | Lux toutes les 60 s dans `capteurs/acquisition.py`, cumul au seuil et répartition par jour dans `controleur.py` | Cumul estimé entre mesures valides, aucune durée ajoutée pendant une interruption > 90 s |
-| EF05 | Eau lue avec le sol, avant/après l’arrosage et pendant la pompe | Valider le sens du contact sur le montage |
-| EF06–EF09 | Conditions automatiques, coupure ≤ 3 s, attente de 30 min après la fin, maximum de 6 sur 24 h glissantes | Mode automatique désactivé par défaut; configurer le relais |
-| EF10–EF13 | Priorité rouge, jaune, vert et retour à la couleur calculée | Données nécessaires manquantes : état inconnu/feu éteint si aucun rouge connu |
-| EF14–EF16 | L’API transmet les commandes d’arrosage, de test de pompe et de configuration. Le Pi vérifie le niveau d’eau avant d’activer la pompe. | Les commandes et le réglage du mode automatique restent à relier au client. |
-| EF17 | L’API permet de tester le feu. Le Pi affiche vert, jaune et rouge avant de reprendre l’indication normale. | Le bouton de test reste à ajouter au client. |
-| EF18 | L’accueil lit les dernières mesures, l’état du réservoir et l’horodatage dans `Plante` via l’API. | L’humidité est affichée en valeur brute. Le pourcentage demandé reste à afficher. |
-| EF19–EF20 | Les deux graphiques utilisent les séries temporelles du sol et de la lumière via l’API. | Le graphique du sol utilise la valeur brute. Le pourcentage demandé reste à afficher. |
-| EF21–EF22 | Le Pi calcule le cumul du jour et conserve celui des sept derniers jours. L’API propose aussi une estimation par journée à partir de `Lumiere`. | L’interface n’affiche ni ces cumuls ni l’objectif quotidien de 6 à 8 h. |
-| EF23 | L’accueil affiche le dernier arrosage et le compteur sur 24 h calculé par l’API à partir de `Arrosage`. | Le Pi publie la prochaine échéance automatique dans son statut. L’accueil ne l’affiche pas encore. |
-| EF24 | L’API et le Pi valident la configuration. La page Paramètres lit les seuils appliqués dans `Plante`. | La page est en lecture seule. La saisie des seuils et de la durée ainsi que leur enregistrement restent à relier à l’API. |
+| EF05 | Eau lue avec le sol, avant/après l’arrosage et pendant la pompe (flotteur sur GPIO 26) | — |
+| EF06–EF09 | Conditions automatiques, coupure ≤ 3 s, attente de 30 min après la fin, maximum de 6 sur 24 h glissantes | Mode automatique désactivé par défaut |
+| EF10–EF13 | Priorité rouge, jaune, vert et retour à la couleur calculée | Données manquantes : état `inconnu` et feu éteint si aucun rouge connu |
+| EF14–EF15 | Bouton « Arroser maintenant » et interrupteur du mode automatique dans NiceGUI; l’API publie la commande, le Pi vérifie le niveau d’eau | — |
+| EF16 | Retirée (voir le tableau des exigences) | — |
+| EF17 | Bouton « Tester le feu » : vert, jaune et rouge, puis retour à l’indication normale | — |
+| EF18 | Accueil : humidité (%), température, lux, réservoir et heure de mise à jour, actualisés en direct par `ferixu/statut` | — |
+| EF19–EF20 | Page Historique : graphique sol (deux axes) et graphique de luminosité, alimentés par l’API | — |
+| EF21–EF22 | Le Pi publie le cumul du jour et des 7 derniers jours; l’accueil affiche le cumul du jour | L’historique des 7 jours et l’objectif de 6 à 8 h ne sont pas encore affichés |
+| EF23 | Accueil : dernier arrosage, arrosages sur 24 h et prochain arrosage automatique, avec la raison s’il n’y en a pas | — |
+| EF24 | Page Paramètres : formulaire validé, envoi à l’API, confirmation du Pi et configuration appliquée | — |
 
-### Points à compléter pour la remise finale
+### Points restants pour la remise finale
 
-- Ajouter la connexion et la protection des pages. La collection `Utilisateur` est prévue pour cette fonction.
-- Relier le client à MQTT pour actualiser les mesures, l’état du système et les actionneurs en direct. L’accueil charge actuellement les données à l’ouverture.
-- Ajouter les notifications par courriel avec le délai entre les envois demandé par la remise.
-- Historiser les alertes. L’ingestion conserve déjà les arrosages, les changements de configuration reçus en direct et les résultats des commandes.
-- Afficher les dates et heures au format québécois demandé. La conversion à l’heure de Toronto est en place.
-- Confirmer le fonctionnement du pipeline déployé, la collecte réelle de 48 h et les tests d’instrumentation sur le montage.
+- Envoyer un courriel par étudiant sur un événement de l’objet, avec un délai minimal entre deux envois.
+- Historiser les alertes (changements de couleur du feu) et afficher l’historique des activités dans le client.
+- Afficher les heures de lumière des 7 derniers jours et l’objectif quotidien (EF21–EF22).
+- Ajouter des tests pour la logique du Pi.
+- Laisser la collecte tourner au moins 48 h avant la présentation.
 
-[Énoncé de la remise finale, pages 1 à 3](Remise%20finale%20du%20projet.docx.pdf)
+[Énoncé de la remise finale](Remise%20finale%20du%20projet.docx.pdf)
 
 ### Précisions des règles
 

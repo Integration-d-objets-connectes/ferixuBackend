@@ -4,7 +4,6 @@
 **Équipe :** Ferixu
 
 - [Remise — Partie 1 (10 %), le 20 octobre 2026](remise_partie_1.md)
-- [À faire au prochain cours : priorités et fonctions manquantes](todo_prochain_cours.md)
 - [Inventaire du matériel : quantités, liens produits et statuts](inventaire_materiel.md)
 - [Exigences fonctionnelles EF01 à EF24, états du feu et contrôles](exigences_fonctionnelles.md)
 - [Service d’ingestion sur le Raspberry Pi](#service-dingestion-sur-le-raspberry-pi)
@@ -19,10 +18,10 @@ Ces documents décrivent le système prévu. L’état actuel de l’implémenta
 | Raspberry Pi | `demo-broker-thread` | `ferixuBackend/main.py`, `capteurs/`, `controleur.py`, `actionneurs/`, `publication_donnees/`, `reception_donnees/` | Acquiert les mesures, décide des actions, commande la pompe et le feu, publie les mesures et reçoit la configuration via EMQX. |
 | EMQX | `demo-broker-thread` | Configuration MQTT des applications | Relaie les messages entre le Pi, l’ingestion et NiceGUI. |
 | Service d’ingestion | `demo-broker-thread/ingestion` | `ferixuBackend/ingestion/service_ingestion.py` | Tourne sur le Raspberry Pi avec systemd, reçoit les mesures et événements via EMQX et les enregistre dans MongoDB Atlas. |
-| FastAPI | `api-iot` | [`ferixuFastApi`](../../ferixuFastApi/README.md), avec `main_api.py`, `models/`, `base_donnees/` et `publication_donnees/` | Lit dans Atlas les historiques écrits par l’ingestion et les fournit à NiceGUI. Publie les commandes sur EMQX. |
-| NiceGUI | `client-iot` | [`ferixuFront`](../../ferixuFront/README.md), avec `main.py`, `layout.py`, `pages/`, `composants/` et `models/` | Charge les historiques auprès de FastAPI. Écoute les mises à jour et envoie les commandes au Pi via EMQX. |
+| FastAPI | `api-iot` | [`ferixuFastApi`](../../ferixuFastApi/README.md), avec `main_api.py`, `models/`, `base_donnees/` et `publication_donnees/` | Lit dans Atlas les historiques écrits par l’ingestion et les fournit à NiceGUI. Publie sur EMQX les commandes et la configuration reçues de NiceGUI. Protégée par la clé `X-API-Key`. |
+| NiceGUI | `client-iot` | [`ferixuFront`](../../ferixuFront/README.md), avec `main.py`, `layout.py`, `pages/`, `composants/` et `models/` | Page de connexion, historiques lus auprès de FastAPI, mises à jour en direct par EMQX (`ferixu/statut`, `ferixu/resultat`, `ferixu/configuration`). Envoie les commandes et la configuration à FastAPI. |
 
-Comme dans `api-iot`, FastAPI dispose déjà de routes qui relaient les commandes vers EMQX. Dans le code NiceGUI actuel, les pages lisent FastAPI à l’ouverture. L’abonnement au direct et le branchement des commandes côté client restent à faire pour compléter le circuit du diagramme.
+Comme dans `api-iot`, les commandes passent de NiceGUI à FastAPI, qui les publie sur EMQX. NiceGUI s’abonne directement à EMQX pour le temps réel et attend la réponse du Pi sur `ferixu/resultat`.
 
 [Schéma de la remise finale, page 2](Remise%20finale%20du%20projet.docx.pdf)
 
@@ -203,9 +202,9 @@ Collection classique de l’historique des activités. `type` vaut `configuratio
 
 ### Utilisateur
 
-Collection classique prévue pour l’authentification. Le service d’ingestion ne
-la crée pas actuellement. Le champ `passwd` est prévu pour une empreinte de
-mot de passe. L’authentification reste à implémenter.
+Collection prévue dans la modélisation pour relier une plante à son propriétaire
+(`Plante.utilisateur_id`). La connexion de NiceGUI vérifie les comptes du fichier
+`utilisateurs.json` du client (empreintes argon2id), pas cette collection.
 
 ```json
 {
@@ -248,9 +247,10 @@ interrogeant `Arrosage` au moment de la lecture.
 
 | Page | Données | Route API |
 | --- | --- | --- |
-| Accueil | `Plante` | `GET /api/plantes/{id}` |
-| Graphiques | `Temperature_humidite` et `Lumiere` | `GET /api/plantes/{id}/temperature-humidite` et `GET /api/plantes/{id}/lumiere` |
-| Paramètres | `Plante` | `GET /api/plantes/{id}` |
+| Connexion | `utilisateurs.json` du client | — |
+| Vue d’ensemble | `Plante`, puis `ferixu/statut` en direct | `GET /api/plantes/{id}`, `POST /api/commandes` |
+| Historique | `Temperature_humidite` et `Lumiere` | `GET /api/plantes/{id}/temperature-humidite` et `GET /api/plantes/{id}/lumiere` |
+| Paramètres | `Plante`, puis `ferixu/configuration` en direct | `GET /api/plantes/{id}`, `PUT /api/configuration` |
 
 La [procédure de démarrage de l’ingestion](../mongodb/README.md) décrit la
 configuration de MongoDB. Le [bilan des exigences](exigences_fonctionnelles.md#couverture-actuelle)
