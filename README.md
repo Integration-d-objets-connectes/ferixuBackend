@@ -124,9 +124,6 @@ connectant à ce même broker.
 tail -f donnees/lectures_capteurs.jsonl
 ```
 
-Pour tester l’accueil et les graphiques avec une plante fictive, charger les
-[données de démonstration dans une instance MongoDB locale](mongodb/README.md#données-de-démonstration).
-
 ### Lancer la maquette Web (UI)
 
 Pour visualiser la maquette de l'application :

@@ -31,9 +31,3 @@ Consignes pour Claude dans le backend Ferixu (Raspberry Pi et service d’ingest
   `COMMANDE_AVANCE_MAX` dans `config.py`).
 - Les heures de lumière ne se cumulent qu’au-dessus de `lux_min`
   (10 000 lux par défaut) : à l’intérieur, elles restent à 0 et le feu est rouge.
-
-## Diagnostic
-
-Scripts en lecture seule dans `diagnostic/` (voir `diagnostic/README.md`) :
-`diagnostic_pi` (à lancer sur le Pi), `diagnostic_commandes`,
-`diagnostic_horloge_pi` et `diagnostic_mongodb`.

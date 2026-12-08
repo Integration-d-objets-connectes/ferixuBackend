@@ -159,7 +159,9 @@ def enregistrer_lumiere(donnees: dict, horodatage: datetime) -> None:
         }
     )
     ecrire_dans_plante(
-        donnees["plante_id"], horodatage, champs_a_remplacer={"lux": donnees["lux"]}
+        donnees["plante_id"],
+        horodatage,
+        champs_a_remplacer={"lux": donnees["lux"]},
     )
     print(f"[{horodatage}] Lumière : {donnees['lux']} lux")
 
@@ -184,19 +186,28 @@ def enregistrer_sol(donnees: dict, horodatage: datetime) -> None:
         # Les anciennes versions du Pi envoient humidite_brute.
         humidite_brut = donnees["humidite_brute"]
 
-    plante_id = donnees["plante_id"]
-    temperature_c = donnees["temperature_c"]
-    mesures_du_sol = {
-        "temperature_c": temperature_c,
-        "humidite_brut": humidite_brut,
-        # Pourcentage calibré par le Pi (None sans calibration), comparé au seuil
-        "humidite_pct": donnees.get("humidite_pct"),
-    }
+    # Pourcentage calibré par le Pi (None sans calibration), comparé au seuil
+    humidite_pct = donnees.get("humidite_pct")
+
     db.Temperature_humidite.insert_one(
-        {"horodatage": horodatage, "plante_id": plante_id, **mesures_du_sol}
+        {
+            "horodatage": horodatage,
+            "plante_id": donnees["plante_id"],  # référence
+            "temperature_c": donnees["temperature_c"],
+            "humidite_brut": humidite_brut,
+            "humidite_pct": humidite_pct,
+        }
     )
-    ecrire_dans_plante(plante_id, horodatage, champs_a_remplacer=mesures_du_sol)
-    print(f"[{horodatage}] Sol : {temperature_c} °C, humidité {humidite_brut}")
+    ecrire_dans_plante(
+        donnees["plante_id"],
+        horodatage,
+        champs_a_remplacer={
+            "temperature_c": donnees["temperature_c"],
+            "humidite_brut": humidite_brut,
+            "humidite_pct": humidite_pct,
+        },
+    )
+    print(f"[{horodatage}] Sol : {donnees['temperature_c']} °C, humidité {humidite_brut}")
 
 
 def enregistrer_eau(donnees: dict, horodatage: datetime) -> None:
@@ -209,7 +220,9 @@ def enregistrer_eau(donnees: dict, horodatage: datetime) -> None:
     """
 
     ecrire_dans_plante(
-        donnees["plante_id"], horodatage, champs_a_remplacer={"eau_vide": donnees["vide"]}
+        donnees["plante_id"],
+        horodatage,
+        champs_a_remplacer={"eau_vide": donnees["vide"]},
     )
     print(f"[{horodatage}] Réservoir vide : {donnees['vide']}")
 
@@ -230,12 +243,14 @@ def enregistrer_arrosage(donnees: dict, horodatage: datetime) -> None:
             "horodatage": horodatage,
             "plante_id": donnees["plante_id"],
             "auto": donnees["auto"],
-            # automatique, manuel ou test (absent des anciens messages)
+            # automatique ou manuel (absent des anciens messages)
             "mode": donnees.get("mode"),
         }
     )
     ecrire_dans_plante(
-        donnees["plante_id"], horodatage, mettre_a_jour_dernier_arrosage=True
+        donnees["plante_id"],
+        horodatage,
+        mettre_a_jour_dernier_arrosage=True,
     )
     print(f"[{horodatage}] Arrosage (auto : {donnees['auto']})")
 
@@ -244,18 +259,17 @@ def enregistrer_evenement(type_evenement: str, donnees: dict, horodatage: dateti
     """Ajoute une activité à la collection Evenement (historique des activités).
 
     Types : « configuration » (paramètres appliqués par le Pi) et « commande »
-    (résultat d'une commande manuelle : arrosage, test de la pompe ou du feu).
+    (résultat d'une commande manuelle : arrosage ou test du feu).
 
     Args:
         type_evenement: configuration ou commande.
         donnees: Message MQTT complet, avec plante_id.
         horodatage: Date du message en UTC.
     """
-    details = {
-        cle: valeur
-        for cle, valeur in donnees.items()
-        if cle not in ("plante_id", "horodatage")
-    }
+    # Détails = le message sans plante_id ni horodatage, déjà stockés à part
+    details = dict(donnees)
+    details.pop("plante_id")
+    details.pop("horodatage")
     db.Evenement.insert_one(
         {
             "horodatage": horodatage,
