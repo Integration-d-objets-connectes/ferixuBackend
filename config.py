@@ -49,7 +49,8 @@ MQTT_CERTIFICAT_CA = RACINE / "emqxsl-ca.crt"
 TOPIC_EAU = "ferixu/eau"
 TOPIC_LUMIERE = "ferixu/lumiere"
 TOPIC_SOL = "ferixu/sol"
-GPIO_FLOTTEUR = 16
+# Flotteur branché entre GPIO 26 (broche 37) et GND (broche 39); modifiable dans .env
+GPIO_FLOTTEUR = int(getenv("GPIO_FLOTTEUR", "26"))
 # Broches du feu tricolore; à confirmer sur le montage réel.
 GPIO_FEU_ROUGE = 23
 GPIO_FEU_JAUNE = 22

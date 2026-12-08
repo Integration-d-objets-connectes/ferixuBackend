@@ -72,7 +72,7 @@ Configurer `config.py` avant les essais :
 
 | Composant | Connexion configurée |
 | --- | --- |
-| Flotteur | GPIO BCM 16; contact fermé = eau insuffisante, à vérifier sur le montage |
+| Flotteur | GPIO BCM 26 (broche 37) et GND (broche 39), `GPIO_FLOTTEUR` dans `.env`; contact fermé = eau insuffisante |
 | Feu rouge / jaune / vert | GPIO BCM 23 / 22 / 27 |
 | BH1750 | Bus I²C |
 | STEMMA Soil Sensor | Bus I²C, adresse `0x36` |

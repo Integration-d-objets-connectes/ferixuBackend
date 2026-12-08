@@ -14,7 +14,7 @@ from .capteur import Capteur
 
 class Flotteur(Capteur):
     """Lit le niveau du réservoir à partir du contact du flotteur."""
-    def __init__(self, pin_flotteur: int = 16, periode_lecture: float = 600) -> None:
+    def __init__(self, pin_flotteur: int = 26, periode_lecture: float = 600) -> None:
         """Configure le contact GPIO et la période de lecture du flotteur.
 
         Args:
