@@ -1,6 +1,6 @@
 # Ferixu
 
-**Auteurs : Éric et Félix Lachapelle** — Système d’irrigation sur Raspberry Pi 4.
+**Auteurs : Eric et Félix Lachapelle** — Système d’irrigation sur Raspberry Pi 4.
 
 Le Raspberry Pi lit le sol, la lumière et le réservoir, applique les règles d’arrosage et commande le feu. Il transmet les mesures horodatées en UTC par MQTT à EMQX Cloud. Le service d’ingestion les enregistre dans MongoDB Atlas et dans un fichier JSONL.
 

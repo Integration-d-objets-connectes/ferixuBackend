@@ -1,6 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
-# @author Codex (coéquipier IA, extraction du contrôleur)
+# @author Eric
 
 """Applique les règles de la plante et conserve les données utiles au redémarrage."""
 

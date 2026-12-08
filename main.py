@@ -1,5 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Démarre l’acquisition sur le Raspberry Pi et la publication périodique sur MQTT.
 

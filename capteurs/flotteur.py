@@ -1,4 +1,4 @@
-# @author Éric
+# @author Eric
 
 """Lecture du flotteur : contact fermé = niveau insuffisant, à valider sur le Pi."""
 

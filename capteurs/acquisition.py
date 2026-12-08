@@ -1,6 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
-# @author Codex (coéquipier IA, extraction de l’acquisition)
+# @author Eric
 
 """Planifie les lectures du sol, du réservoir et de la lumière sur le Raspberry Pi."""
 

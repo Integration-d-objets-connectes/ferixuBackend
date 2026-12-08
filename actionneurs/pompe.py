@@ -1,5 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Relais de la pompe : sortie inactive au démarrage et à la fermeture."""
 

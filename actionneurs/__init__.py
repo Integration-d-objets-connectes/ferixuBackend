@@ -1,5 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Exports des pilotes d’actionneurs, comme dans la démo du cours."""
 

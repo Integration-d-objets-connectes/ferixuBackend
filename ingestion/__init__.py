@@ -1,4 +1,4 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Paquet ingestion du Raspberry Pi."""

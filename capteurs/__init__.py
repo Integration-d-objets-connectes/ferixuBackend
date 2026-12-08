@@ -1,5 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Exports explicites des classes, comme dans le paquet capteurs de la démo."""
 

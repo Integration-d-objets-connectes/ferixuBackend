@@ -1,4 +1,5 @@
-# @author Éric et Felix
+# @author Eric
+# @author Félix Lachapelle
 
 """Reçoit les messages MQTT du Pi et alimente les collections de l’application.
 
