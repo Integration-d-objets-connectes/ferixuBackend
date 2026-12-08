@@ -12,7 +12,7 @@ panel.innerHTML=`<summary>Laboratoire de simulation <span>Aucun matériel connec
 $('.heading').after(panel);
 const banner=document.createElement('section');banner.className='state-banner';banner.setAttribute('aria-live','polite');panel.after(banner);
 const actuators=document.createElement('section');actuators.className='actuators card';
-actuators.innerHTML=`<div class="section-head"><h2>Pompe et relais</h2><span>Simulation · aucun matériel connecté</span></div><div class="actuator-circuit"><div class="actuator-node"><span class="actuator-icon">▤</span><b>Réservoir</b><span id="tank-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon">⏻</span><b>Relais</b><span id="relay-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon rotor">✳</span><b>Pompe</b><span id="pump-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon">❧</span><b>Basilic</b><span id="pump-countdown"></span></div></div><p id="actuator-detail" aria-live="polite"></p><div class="sim-actions"><button class="button primary" id="actuator-water">Arroser maintenant · 3 s</button><button class="button" id="actuator-test">Tester pompe et relais · 3 s</button><button class="button" id="actuator-stop" disabled>Arrêter la pompe</button></div>`;
+actuators.innerHTML=`<div class="section-head"><h2>Pompe et relais</h2><span>Simulation · aucun matériel connecté</span></div><div class="actuator-circuit"><div class="actuator-node"><span class="actuator-icon">▤</span><b>Réservoir</b><span id="tank-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon">⏻</span><b>Relais</b><span id="relay-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon rotor">✳</span><b>Pompe</b><span id="pump-state"></span></div><span class="circuit-link">→</span><div class="actuator-node"><span class="actuator-icon">❧</span><b>Basilic</b><span id="pump-countdown"></span></div></div><p id="actuator-detail" aria-live="polite"></p><div class="sim-actions"><button class="button primary" id="actuator-water">Arroser maintenant · 3 s</button><button class="button" id="actuator-stop" disabled>Arrêter la pompe</button></div>`;
 banner.after(actuators);
 function renderActuators(){
  actuators.dataset.running=String(busy);actuators.dataset.blocked=String(state.empty);
@@ -20,8 +20,8 @@ function renderActuators(){
  $('#relay-state').textContent=busy?'Activé · circuit fermé':'Désactivé · circuit ouvert';
  $('#pump-state').textContent=busy?'En marche':state.empty?'Bloquée · manque d’eau':'À l’arrêt';
  $('#pump-countdown').textContent=busy?`${remaining} s restantes`:'En attente';
- $('#actuator-detail').textContent=busy?`${pumpType==='test'?'Test':pumpType==='auto'?'Arrosage automatique':'Arrosage manuel'} en cours. Le relais alimente la pompe simulée.`:state.empty?'Sécurité active : remplissez le réservoir avant tout arrosage ou test.':'Relais désactivé : la pompe ne reçoit pas d’alimentation. Le débit réel n’est pas mesuré.';
- for(const id of ['actuator-water','actuator-test'])$('#'+id).disabled=busy||state.empty;
+ $('#actuator-detail').textContent=busy?`${pumpType==='auto'?'Arrosage automatique':'Arrosage manuel'} en cours. Le relais alimente la pompe simulée.`:state.empty?'Sécurité active : remplissez le réservoir avant tout arrosage.':'Relais désactivé : la pompe ne reçoit pas d’alimentation. Le débit réel n’est pas mesuré.';
+ $('#actuator-water').disabled = busy || state.empty;
  $('#actuator-stop').disabled=!busy;
 }
 function controls(){for(const key of ['humidity','temperature','lux','hours'])$('#sim-'+key).value=state[key];$('#sim-empty').checked=state.empty}
@@ -42,7 +42,11 @@ function render(){
  const rules=document.querySelectorAll('.stack .card:first-child .rule b');rules[0].textContent=`Humidité sous ${state.settings.humidity} %`;rules[1].textContent=state.settings.duration+' secondes';
  const history=$('#watering-summary').parentElement;history.querySelectorAll('.rule').forEach(e=>e.remove());recent.slice(-5).reverse().forEach(e=>{const row=document.createElement('div');row.className='rule';row.textContent=`${time(e.at)} · ${e.type==='auto'?'automatique':'manuel'} · ${typeof e.duration==='number'?e.duration+' s':e.duration}`;history.insertBefore(row,$('#watering-summary'))});$('#watering-summary').textContent=`${recent.length} arrosages / 24 h, dont ${recent.filter(e=>e.type==='auto').length} automatiques sur un maximum de 6. ${auto==='ready'?'Arrosage automatique possible.':auto}`;
  }
- for(const id of ['water','test-pump'])if($('#'+id)){$('#'+id).disabled=busy||state.empty;$('#'+id).title=state.empty?'Remplissez le réservoir pour autoriser la pompe.':''}
+ const waterButton = $('#water');
+ if (waterButton) {
+  waterButton.disabled = busy || state.empty;
+  waterButton.title = state.empty ? 'Remplissez le réservoir pour autoriser la pompe.' : '';
+ }
  if(!testRunning)document.querySelectorAll('.traffic i').forEach((e,i)=>e.classList.toggle('active',i===({green:0,yellow:1,red:2}[status.level])));
  if($('.bars')){const bar=$('.bars').lastElementChild;bar.querySelector('span').textContent=hours(state.hours);bar.querySelector('i').style.height=Math.min(state.hours,8)*17+'px'}
  $('footer').lastElementChild.textContent='Dernière mesure simulée · '+time(state.now);
@@ -52,7 +56,8 @@ function stopPump(interrupted=false){
  if(!busy)return;clearTimeout(pumpTimer);clearInterval(countdownTimer);
  const type=pumpType,duration=type==='auto'?state.settings.duration:3;
  busy=false;remaining=0;
- if(type!=='test'){state.events.push({at:state.now,type,duration:interrupted?'interrompu':duration});if(type==='auto')state.lastAuto=state.now;}
+ state.events.push({at: state.now, type, duration: interrupted ? 'interrompu' : duration});
+ if (type === 'auto') state.lastAuto = state.now;
  pumpType=null;render();notify(state.empty?'Pompe coupée : réservoir insuffisant. Relais désactivé.':interrupted?'Pompe arrêtée manuellement. Relais désactivé.':'Cycle terminé : relais désactivé, pompe arrêtée et réservoir vérifié. Simulez une nouvelle lecture du sol.');
 }
 function pump(type){
@@ -63,7 +68,6 @@ function pump(type){
  pumpTimer=setTimeout(()=>stopPump(),remaining*1000);
 }
 $('#actuator-water').addEventListener('click',()=>pump('manual'));
-$('#actuator-test').addEventListener('click',()=>pump('test'));
 $('#actuator-stop').addEventListener('click',()=>stopPump(true));
 function cycle(){render();if(model.automatic(state)==='ready')pump('auto')}
 controls();render();
@@ -73,4 +77,4 @@ $('#advance').addEventListener('click',()=>{if(busy)return;const day=new Date(st
 $('#limit').addEventListener('click',()=>{if(busy)return;state.events=state.events.filter(e=>e.type!=='auto');for(let i=0;i<6;i++)state.events.push({at:state.now-(6-i)*3600000,type:'auto',duration:3});state.events.sort((a,b)=>a.at-b.at);state.lastAuto=state.now-3600000;render();notify('Six arrosages automatiques simulés dans les dernières 24 heures.');});
 $('#reset').addEventListener('click',()=>{if(busy)return;state=model.defaults();controls();render();if($('#settings'))for(const key of ['humidity','light','duration'])$('#settings').elements[key].value=state.settings[key];notify('Simulation réinitialisée : basilic à l’état normal.');});
 if($('#water')){$('#water').addEventListener('click',()=>pump('manual'));$('#empty').addEventListener('change',()=>{state.empty=$('#empty').checked;if(state.empty&&busy)stopPump(true);controls();cycle()});$('#auto').addEventListener('change',()=>{state.auto=$('#auto').checked;cycle()})}
-if($('#settings')){const form=$('#settings');for(const key of ['humidity','light','duration'])form.elements[key].value=state.settings[key];form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;for(const key of ['humidity','light','duration'])state.settings[key]=Number(form.elements[key].value);render();notify('Paramètres appliqués à la simulation. Les seuils du feu restent ceux des exigences EF10 à EF12.');});$('#test-pump').addEventListener('click',()=>pump('test'));$('#test-light').addEventListener('click',async()=>{const button=$('#test-light');button.disabled=true;testRunning=true;const lights=[...document.querySelectorAll('.traffic i')];lights.forEach(l=>l.classList.remove('active'));for(const light of lights){light.classList.add('active');await new Promise(r=>setTimeout(r,700));light.classList.remove('active')}testRunning=false;button.disabled=false;render();notify('Test terminé : retour à la couleur correspondant à la plante.');});}
+if($('#settings')){const form=$('#settings');for(const key of ['humidity','light','duration'])form.elements[key].value=state.settings[key];form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;for(const key of ['humidity','light','duration'])state.settings[key]=Number(form.elements[key].value);render();notify('Paramètres appliqués à la simulation. Les seuils du feu restent ceux des exigences EF10 à EF12.');});$('#test-light').addEventListener('click',async()=>{const button=$('#test-light');button.disabled=true;testRunning=true;const lights=[...document.querySelectorAll('.traffic i')];lights.forEach(l=>l.classList.remove('active'));for(const light of lights){light.classList.add('active');await new Promise(r=>setTimeout(r,700));light.classList.remove('active')}testRunning=false;button.disabled=false;render();notify('Test terminé : retour à la couleur correspondant à la plante.');});}

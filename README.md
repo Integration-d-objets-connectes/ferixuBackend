@@ -57,14 +57,14 @@ Les deux autres applications ont leur propre point d’entrée, environnement et
 - BH1750 : lux toutes les **60 s**. Cumul quotidien des intervalles suffisamment lumineux (seuil par défaut : **10 000 lux**), avec historique des **7 derniers jours** dans le statut. Le jour est défini dans `America/Toronto`.
 - Réservoir : lecture avec le sol, immédiatement avant/après un arrosage et pendant son exécution.
 - Automatique : humidité **strictement sous 30 %**, mode automatique actif, sol récent et eau suffisante; durée **3 s maximum**, attente **30 min après la fin** du dernier automatique, au plus **6 automatiques sur 24 h glissantes**.
-- Manuel et test : eau suffisante obligatoire, erreur de lecture = refus, durée **3 s maximum**. Ils ne sont pas soumis aux limites réservées aux automatiques.
+- Arrosage manuel : eau suffisante obligatoire, erreur de lecture = refus, durée **3 s maximum**. Les limites de fréquence s’appliquent aux arrosages automatiques.
 - Pompe : inactive au démarrage, coupée à l’arrêt et sur perte d’eau. Une minuterie indépendante limite aussi sa durée si la boucle principale bloque.
 - Feu : rouge prioritaire si humidité sous le seuil, eau insuffisante ou lumière quotidienne < 3,6 h; vert si humidité ≥ 40 %, lumière ≥ 6 h et eau suffisante; jaune dans les autres cas connus. Si les données nécessaires sont manquantes/périmées et qu’aucune condition rouge n’est connue, feu éteint et état `inconnu`.
 - Paramètres, arrosages et cumuls conservés dans `donnees/etat.json`. Par défaut, **mode automatique désactivé**. Un redémarrage conserve les délais et compteurs.
 
 Le cumul lumineux utilise la dernière mesure valide jusqu’à la suivante, au maximum pendant 90 s. Les interruptions plus longues et les périodes d’arrêt ne sont pas comptées. Les journées incomplètes ne constituent donc pas une mesure complète de l’exposition réelle.
 
-Les [exigences EF01 à EF24 et leur couverture](documentation/exigences_fonctionnelles.md) précisent ce qui relève encore d’une future interface.
+Les [exigences EF01 à EF24 et leur couverture](documentation/exigences_fonctionnelles.md#couverture-actuelle) indiquent ce qui est en place et ce qui reste à faire.
 
 ## Préparer le matériel
 
@@ -147,7 +147,7 @@ Pour visualiser la maquette de l'application :
 | `ferixu/statut` | Dernières mesures, erreurs, paramètres appliqués, couleur, cumuls et informations d’arrosage |
 | `ferixu/commandes` | Commandes JSON reçues par le backend |
 | `ferixu/resultat` | `id`, `action`, `succes`, `message`, `horodatage` après traitement d’une commande |
-| `ferixu/arrosage` | `auto`, `mode` (automatique, manuel, test), `duree`, `horodatage` après le démarrage réussi de la pompe |
+| `ferixu/arrosage` | `auto`, `mode` (automatique ou manuel), `duree`, `horodatage` après le démarrage réussi de la pompe |
 | `ferixu/configuration` | Configuration appliquée (`humidite_min`, `lux_min`, `duree_arrosage`, `automatique`), message retenu |
 
 Les messages publiés par ce Raspberry Pi incluent aussi `plante_id`, défini par
@@ -189,7 +189,7 @@ single(
 )
 ```
 
-Actions disponibles : `arroser`, `tester_pompe`, `tester_feu`, `parametres`. Le test du feu enchaîne vert, jaune, rouge pendant une seconde chacun, puis reprend l’état calculé. Les modifications de paramètres s’appliquent aux décisions suivantes; elles ne recalculent pas les anciennes journées de lumière. Un arrosage automatique est évalué lors de chaque nouvelle lecture du sol.
+Actions disponibles : `arroser`, `tester_feu`, `parametres`. Le test du feu enchaîne vert, jaune, rouge pendant une seconde chacun, puis reprend l’état calculé. Les modifications de paramètres s’appliquent aux décisions suivantes; elles ne recalculent pas les anciennes journées de lumière. Un arrosage automatique est évalué lors de chaque nouvelle lecture du sol.
 
 ## Vérification
 

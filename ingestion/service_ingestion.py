@@ -234,7 +234,7 @@ def enregistrer_arrosage(donnees: dict, horodatage: datetime) -> None:
 
     Args:
         donnees: Message MQTT avec plante_id (entier) et auto (booléen).
-            auto vaut False pour un arrosage manuel ou un test de pompe.
+            auto vaut False pour un arrosage manuel.
         horodatage: Date du démarrage de la pompe, déjà convertie en UTC.
     """
 

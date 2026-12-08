@@ -24,7 +24,7 @@
 | EF13 | Lorsque les conditions d’alerte disparaissent, le feu doit automatiquement revenir à la couleur correspondant au nouvel état de la plante lors de la prochaine lecture des capteurs. | Feu tricolore ARD-625 |
 | EF14 | L’application doit permettre à l’utilisateur de forcer manuellement un arrosage de 3 secondes à l’aide d’un bouton « Arroser maintenant ». L’arrosage manuel doit être refusé si le réservoir contient une quantité d’eau insuffisante. | Relais STEMMA + pompe + interrupteur à flotteur |
 | EF15 | L’application doit permettre à l’utilisateur d’activer ou de désactiver le mode d’arrosage automatique. Lorsque le mode automatique est désactivé, aucune activation automatique de la pompe ne doit être effectuée. | Raspberry Pi 4 + relais + pompe |
-| EF16 | L’application doit permettre à l’utilisateur de tester manuellement le relais et la pompe. Le test doit durer 3 secondes maximum et doit être refusé si le réservoir contient une quantité d’eau insuffisante. | Relais STEMMA + pompe + interrupteur à flotteur |
+| EF16 | *Retirée.* Le test de la pompe et du relais faisait double emploi avec « Arroser maintenant » (EF14), qui active le même relais pendant 3 secondes avec la même vérification du réservoir. | — |
 | EF17 | L’application doit permettre à l’utilisateur de tester manuellement le feu tricolore en activant successivement les couleurs verte, jaune et rouge. | Feu tricolore ARD-625 |
 | EF18 | L’application doit afficher la dernière valeur mesurée de l’humidité du sol (%), de la température du sol (°C), de la luminosité (lux) et de l’état du niveau d’eau du réservoir. L’heure de la dernière mise à jour doit également être affichée. | STEMMA Soil Sensor + BH1750 + interrupteur à flotteur |
 | EF19 | L’application doit afficher sur un même graphique l’humidité du sol (%) et la température du sol (°C) en fonction du temps, en utilisant deux axes verticaux distincts. | STEMMA Soil Sensor |
@@ -67,7 +67,6 @@ L’utilisateur pourra :
 
 - appuyer sur « Arroser maintenant » pour déclencher la pompe pendant 3 secondes ;
 - activer ou désactiver l’arrosage automatique ;
-- tester la pompe et le relais ;
 - tester les trois couleurs du feu tricolore ;
 - modifier les seuils et les paramètres du système.
 

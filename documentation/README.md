@@ -173,9 +173,9 @@ valeur brute du capteur et `humidite_pct` le pourcentage calibré par le Pi
 ### Arrosage
 
 Collection classique qui conserve les démarrages de la pompe. `auto` vaut
-`true` pour un arrosage automatique et `false` pour une commande manuelle ou
-un test; `mode` précise `automatique`, `manuel` ou `test`. L’API compte les
-événements de la plante sur les 24 dernières heures.
+`true` pour un arrosage automatique et `false` pour une commande manuelle;
+`mode` précise `automatique` ou `manuel` (`test` peut rester dans les anciens
+documents). L’API compte les arrosages de la plante sur les 24 dernières heures.
 
 ```json
 {

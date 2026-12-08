@@ -280,12 +280,14 @@ class Controleur:
         """Active la pompe après avoir vérifié les conditions d’arrosage (EF06 à EF09).
 
         Args:
-            mode: Type d’arrosage, soit automatique, manuel ou test.
+            mode: Type d’arrosage, soit automatique ou manuel.
             monotone: Temps monotone actuel en secondes.
 
         Returns:
             bool: True si la pompe a démarré. False si les conditions automatiques manquent.
         """
+        if mode not in ("automatique", "manuel"):
+            raise ValueError("Mode d’arrosage inconnu.")
         if self.fin_pompe is not None:
             raise ValueError("Arrosage déjà en cours.")
         if mode == "automatique":
@@ -328,7 +330,6 @@ class Controleur:
             "arrosage",
             {
                 "auto": mode == "automatique",
-                # automatique, manuel ou test, pour l'historique des activités
                 "mode": mode,
                 "duree": self.etat["arrosages"][-1]["duree"],
                 "horodatage": self.etat["arrosages"][-1]["horodatage"],
@@ -416,8 +417,8 @@ class Controleur:
         self.etat["commandes"] = (self.etat["commandes"] + [identifiant])[-1000:]
         self.sauvegarder()
         action = commande.get("action")
-        if action in ("arroser", "tester_pompe"):
-            self.arroser("manuel" if action == "arroser" else "test", monotone)
+        if action == "arroser":
+            self.arroser("manuel", monotone)
         elif action == "parametres":
             parametres = {**self.etat["parametres"], **commande["parametres"]}
             if set(parametres) != set(self.etat["parametres"]):

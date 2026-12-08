@@ -16,6 +16,6 @@ class Configuration(BaseModel):
 
     humidite_min: float = Field(ge=0, le=100)
     lux_min: float = Field(ge=1, le=200000)
-    # EF14 et EF16 : jamais plus de 3 secondes
+    # EF14 : jamais plus de 3 secondes
     duree_arrosage: float = Field(ge=0.1, le=3)
     automatique: bool
