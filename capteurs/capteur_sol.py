@@ -1,5 +1,5 @@
 # @author Félix Lachapelle
-# @author Éric
+# @author Eric
 
 """Pilote STEMMA Soil Sensor selon la classe Capteur de la démo du cours."""
 
@@ -54,7 +54,7 @@ class SoilSensor(Capteur):
 
         return {
             "temperature_c": temperature,
-            "humidite_brute": humidite_brute,
+            "humidite_brut": humidite_brute,
             "humidite_pct": humidite_pct,
             "horodatage": horodatage,
         }

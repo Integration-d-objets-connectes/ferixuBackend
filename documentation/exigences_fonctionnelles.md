@@ -24,7 +24,7 @@
 | EF13 | Lorsque les conditions d’alerte disparaissent, le feu doit automatiquement revenir à la couleur correspondant au nouvel état de la plante lors de la prochaine lecture des capteurs. | Feu tricolore ARD-625 |
 | EF14 | L’application doit permettre à l’utilisateur de forcer manuellement un arrosage de 3 secondes à l’aide d’un bouton « Arroser maintenant ». L’arrosage manuel doit être refusé si le réservoir contient une quantité d’eau insuffisante. | Relais STEMMA + pompe + interrupteur à flotteur |
 | EF15 | L’application doit permettre à l’utilisateur d’activer ou de désactiver le mode d’arrosage automatique. Lorsque le mode automatique est désactivé, aucune activation automatique de la pompe ne doit être effectuée. | Raspberry Pi 4 + relais + pompe |
-| EF16 | L’application doit permettre à l’utilisateur de tester manuellement le relais et la pompe. Le test doit durer 3 secondes maximum et doit être refusé si le réservoir contient une quantité d’eau insuffisante. | Relais STEMMA + pompe + interrupteur à flotteur |
+| EF16 | *Retirée.* Le test de la pompe et du relais faisait double emploi avec « Arroser maintenant » (EF14), qui active le même relais pendant 3 secondes avec la même vérification du réservoir. | — |
 | EF17 | L’application doit permettre à l’utilisateur de tester manuellement le feu tricolore en activant successivement les couleurs verte, jaune et rouge. | Feu tricolore ARD-625 |
 | EF18 | L’application doit afficher la dernière valeur mesurée de l’humidité du sol (%), de la température du sol (°C), de la luminosité (lux) et de l’état du niveau d’eau du réservoir. L’heure de la dernière mise à jour doit également être affichée. | STEMMA Soil Sensor + BH1750 + interrupteur à flotteur |
 | EF19 | L’application doit afficher sur un même graphique l’humidité du sol (%) et la température du sol (°C) en fonction du temps, en utilisant deux axes verticaux distincts. | STEMMA Soil Sensor |
@@ -67,31 +67,41 @@ L’utilisateur pourra :
 
 - appuyer sur « Arroser maintenant » pour déclencher la pompe pendant 3 secondes ;
 - activer ou désactiver l’arrosage automatique ;
-- tester la pompe et le relais ;
 - tester les trois couleurs du feu tricolore ;
 - modifier les seuils et les paramètres du système.
 
 Même en mode manuel, la pompe ne pourra jamais fonctionner lorsque l’interrupteur à flotteur indique que le niveau d’eau est insuffisant.
 
 
-## Couverture du backend
+## Couverture actuelle
 
-Cette section distingue les règles implémentées des écrans à réaliser. Les tests matériels restent à effectuer; cette liste ne certifie pas le montage.
+Le tableau décrit ce qui est en place dans le code du Pi, de l’ingestion, de l’API et du client NiceGUI au 8 décembre 2026. Les collections et les routes utilisées par les pages sont précisées dans le [schéma des données](README.md#schéma-des-données).
 
-| Exigences | Implémentation backend | Limite / interface restante |
+| Exigences | Implémentation actuelle | Écart ou point à vérifier |
 | --- | --- | --- |
-| EF01–EF02 | Sol acquis ensemble toutes les 600 s et envoyé sur `ferixu/sol` | Configurer la calibration pour obtenir les %; sinon `humidite_pct` vaut `null` |
-| EF03–EF04 | Lux toutes les 60 s, cumul au seuil et répartition par jour dans `controleur.py` | Cumul estimé entre mesures valides, aucune durée ajoutée pendant une interruption > 90 s |
-| EF05 | Eau lue avec le sol, avant/après l’arrosage et pendant la pompe | Valider le sens du contact sur le montage |
-| EF06–EF09 | Conditions automatiques, coupure ≤ 3 s, attente de 30 min après la fin, maximum de 6 sur 24 h glissantes | Mode automatique désactivé par défaut; configurer le relais |
-| EF10–EF13 | Priorité rouge, jaune, vert et retour à la couleur calculée | Données nécessaires manquantes : état inconnu/feu éteint si aucun rouge connu |
-| EF14–EF16 | Commandes `arroser`, `parametres` et `tester_pompe`; contrôle d’eau commun | Boutons et application hors périmètre |
-| EF17 | Commande `tester_feu` : vert, jaune, rouge, puis retour à la décision | Bouton hors périmètre |
-| EF18 | Dernières mesures et horodatages dans `ferixu/statut` | Affichage hors périmètre |
-| EF19–EF20 | Mesures sol/lumière horodatées enregistrées en JSONL | Graphiques hors périmètre |
-| EF21–EF22 | 7 jours de cumul et total du jour dans `ferixu/statut` | Affichage et objectif visuel 6–8 h hors périmètre |
-| EF23 | Dernier arrosage, nombre sur 24 h et prochaine échéance dans le statut | Affichage hors périmètre |
-| EF24 | Commande `parametres`, validation, enregistrement et utilisation par les règles | Formulaire hors périmètre |
+| EF01–EF02 | Sol acquis ensemble toutes les 600 s et envoyé sur `ferixu/sol` | `humidite_pct` vaut `null` tant que la calibration n’est pas configurée |
+| EF03–EF04 | Lux toutes les 60 s dans `capteurs/acquisition.py`, cumul au seuil et répartition par jour dans `controleur.py` | Cumul estimé entre mesures valides, aucune durée ajoutée pendant une interruption > 90 s |
+| EF05 | Eau lue avec le sol, avant/après l’arrosage et pendant la pompe (flotteur sur GPIO 26) | — |
+| EF06–EF09 | Conditions automatiques, coupure ≤ 3 s, attente de 30 min après la fin, maximum de 6 sur 24 h glissantes | Mode automatique désactivé par défaut |
+| EF10–EF13 | Priorité rouge, jaune, vert et retour à la couleur calculée | Données manquantes : état `inconnu` et feu éteint si aucun rouge connu |
+| EF14–EF15 | Bouton « Arroser maintenant » et interrupteur du mode automatique dans NiceGUI; l’API publie la commande, le Pi vérifie le niveau d’eau | — |
+| EF16 | Retirée (voir le tableau des exigences) | — |
+| EF17 | Bouton « Tester le feu » : vert, jaune et rouge, puis retour à l’indication normale | — |
+| EF18 | Accueil : humidité (%), température, lux, réservoir et heure de mise à jour, actualisés en direct par `ferixu/statut` | — |
+| EF19–EF20 | Page Historique : graphique sol (deux axes) et graphique de luminosité, alimentés par l’API | — |
+| EF21–EF22 | Le Pi publie le cumul du jour et des 7 derniers jours; l’accueil affiche le cumul du jour | L’historique des 7 jours et l’objectif de 6 à 8 h ne sont pas encore affichés |
+| EF23 | Accueil : dernier arrosage, arrosages sur 24 h et prochain arrosage automatique, avec la raison s’il n’y en a pas | — |
+| EF24 | Page Paramètres : formulaire validé, envoi à l’API, confirmation du Pi et configuration appliquée | — |
+
+### Points restants pour la remise finale
+
+- Envoyer un courriel par étudiant sur un événement de l’objet, avec un délai minimal entre deux envois.
+- Historiser les alertes (changements de couleur du feu) et afficher l’historique des activités dans le client.
+- Afficher les heures de lumière des 7 derniers jours et l’objectif quotidien (EF21–EF22).
+- Ajouter des tests pour la logique du Pi.
+- Laisser la collecte tourner au moins 48 h avant la présentation.
+
+[Énoncé de la remise finale](Remise%20finale%20du%20projet.docx.pdf)
 
 ### Précisions des règles
 

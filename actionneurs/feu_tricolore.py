@@ -1,4 +1,4 @@
-# @author Éric
+# @author Eric
 
 """Commande du feu ARD-625 avec GPIO Zero, broches en numérotation BCM."""
 from gpiozero import TrafficLights
